@@ -1210,7 +1210,9 @@ function callPlayerCloser(){
 #match.is-fullscreen>.scoreboard .score{font-size:26px}
 #match.is-fullscreen>.game-layout{grid-template-columns:minmax(0,1fr) 250px;gap:14px}
 /* Bigger pitch in the pro view, short enough that the controller never runs off screen. */
-#match.is-fullscreen .field-live{height:clamp(340px,calc(100vh - 330px),720px)}
+#match.is-fullscreen .field-live{height:clamp(340px,calc(100vh - 330px),720px);background:#0b1a12}
+/* No fake 3D tilt and no stretching in the pro view: the pitch is letterboxed 2:1. */
+#match.is-fullscreen #fieldCanvas{width:100%;height:100%;aspect-ratio:auto;object-fit:contain;transform:none;border-radius:0}
 #match.is-fullscreen .stack{max-height:none}
 body.fs-lock{overflow:hidden}
 /* The two wide side buttons now live in the controller pad, compact enough to fit. */
@@ -1226,6 +1228,10 @@ body.fs-lock{overflow:hidden}
   .field-live>.controller .action-pad{grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px}
   .field-live>.controller .action-pad>#goFartherBtn,
   .field-live>.controller .action-pad>#callCloserBtn{min-height:36px;height:36px;font-size:clamp(7px,2.1vw,9px);padding:3px 2px}
+  /* Two header buttons plus the title no longer fit one narrow row. */
+  #match>.section-head{flex-wrap:wrap;gap:8px}
+  #match>.section-head>div{flex:1 1 auto;min-width:0}
+  #match #fullscreenBtn{margin-left:0}
   /* On a phone the emoji costs more room than the words need. */
   #goFartherBtn .pad-ic,#callCloserBtn .pad-ic{display:none}
   #match.is-fullscreen{padding:8px;display:block;overflow:auto}
