@@ -1198,4 +1198,105 @@ function callPlayerCloser(){
   };
 })();
 </script>
+
+<style>
+/* Fullscreen "pro" view: the whole game day panel takes the screen, the field keeps its 2:1
+   shape, and every control (including GO FARTHER / COME CLOSER, now in the pad) stays visible. */
+#match.is-fullscreen{position:fixed;inset:0;z-index:2000;margin:0;max-width:none;width:auto;border:0;border-radius:0;
+  display:flex;flex-direction:column;gap:10px;overflow:auto;padding:12px 16px 14px;
+  background:radial-gradient(ellipse at 50% -10%,#16344f,#060d15 72%)}
+#match.is-fullscreen>.section-head{margin-bottom:0}
+#match.is-fullscreen>.scoreboard{padding:6px 16px 9px}
+#match.is-fullscreen>.scoreboard .score{font-size:26px}
+#match.is-fullscreen>.game-layout{grid-template-columns:minmax(0,1fr) 250px;gap:14px}
+/* Bigger pitch in the pro view, short enough that the controller never runs off screen. */
+#match.is-fullscreen .field-live{height:clamp(340px,calc(100vh - 330px),720px)}
+#match.is-fullscreen .stack{max-height:none}
+body.fs-lock{overflow:hidden}
+/* The two wide side buttons now live in the controller pad, compact enough to fit. */
+.field-live>.controller .action-pad{grid-template-columns:repeat(4,minmax(0,1fr))}
+.field-live>.controller .action-pad>#goFartherBtn,
+.field-live>.controller .action-pad>#callCloserBtn{width:auto;min-height:40px;height:40px;margin-top:0;
+  font-size:clamp(7px,1.9vw,9.5px);line-height:1.1;letter-spacing:-.2px;padding:4px 2px;
+  white-space:normal;overflow-wrap:anywhere;text-align:center}
+@media(max-width:1000px){
+  .field-live>.controller .action-pad{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+}
+@media(max-width:800px){
+  .field-live>.controller .action-pad{grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px}
+  .field-live>.controller .action-pad>#goFartherBtn,
+  .field-live>.controller .action-pad>#callCloserBtn{min-height:36px;height:36px;font-size:clamp(7px,2.1vw,9px);padding:3px 2px}
+  /* On a phone the emoji costs more room than the words need. */
+  #goFartherBtn .pad-ic,#callCloserBtn .pad-ic{display:none}
+  #match.is-fullscreen{padding:8px;display:block;overflow:auto}
+  #match.is-fullscreen>.section-head{margin-bottom:10px}
+  #match.is-fullscreen>.scoreboard{padding:4px 8px 6px;margin-bottom:10px}
+  #match.is-fullscreen>.scoreboard .score{font-size:20px}
+  #match.is-fullscreen .field-live{height:clamp(300px,52vh,430px);min-height:0}
+  #match.is-fullscreen>.game-layout{display:block}
+  #match.is-fullscreen .stack{margin-top:12px;font-size:12px}
+}
+</style>
+<script>
+(function(){
+  const pad=document.querySelector('#match .action-pad');
+  const far=document.getElementById('goFartherBtn');
+  const closer=document.getElementById('callCloserBtn');
+  if(!pad||!far||!closer)return;
+  // Full labels stay for screen readers and tooltips; the visible text has to fit the pad.
+  far.classList.add('compact');far.innerHTML='<span class="pad-ic">🏃</span> GO FARTHER';
+  far.title='Player go farther';far.setAttribute('aria-label','Player go farther downfield');
+  closer.classList.add('compact');closer.innerHTML='<span class="pad-ic">↩</span> COME CLOSER';
+  closer.title='Call a player to come closer';closer.setAttribute('aria-label','Call a player to come closer');
+  const passBtn=pad.querySelector('button[onclick="passBall()"]');
+  pad.insertBefore(far,passBtn?passBtn.nextSibling:pad.firstChild);
+  pad.insertBefore(closer,far.nextSibling);
+})();
+</script>
+<script>
+(function(){
+  const match=document.getElementById('match');
+  const head=match&&match.querySelector('.section-head');
+  if(!match||!head)return;
+  const btn=document.createElement('button');
+  btn.type='button';btn.id='fullscreenBtn';btn.className='btn ghost';
+  btn.style.marginLeft='8px';
+  head.appendChild(btn);
+
+  function active(){return match.classList.contains('is-fullscreen');}
+  function sync(){
+    const on=active();
+    btn.textContent=on?'✕ EXIT FULL SCREEN':'🔍 FULL SCREEN';
+    btn.setAttribute('aria-pressed',String(on));
+    btn.title=on?'Leave fullscreen (Esc or F)':'Play in fullscreen (F)';
+    document.body.classList.toggle('fs-lock',on);
+  }
+  function enter(){
+    match.classList.add('is-fullscreen');
+    sync();
+    const el=match;
+    if(el.requestFullscreen){el.requestFullscreen().catch(()=>{});}
+  }
+  function leave(){
+    match.classList.remove('is-fullscreen');
+    sync();
+    if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen().catch(()=>{});}
+  }
+  function toggle(){active()?leave():enter();}
+  btn.addEventListener('click',toggle);
+  window.toggleFullscreen=toggle;
+  document.addEventListener('fullscreenchange',function(){
+    // Leaving via Esc or the browser's own control must also drop the CSS mode.
+    if(!document.fullscreenElement&&active())leave();
+    else sync();
+  });
+  document.addEventListener('keydown',function(ev){
+    if(ev.key!=='f'&&ev.key!=='F')return;
+    if(ev.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))return;
+    if(document.getElementById('match').classList.contains('hidden'))return;
+    toggle();
+  });
+  sync();
+})();
+</script>
 </body></html>
